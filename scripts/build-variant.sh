@@ -16,9 +16,10 @@ git apply "$project/compat.patch"
 cp -a "$project/overlay/." .
 mkdir -p reference
 tar -xzf "$RUNNER_TEMP/oray-x1-pro-prebuilt.tar.gz" -C reference
+cp "$project/configs/feeds.conf" feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a
-names=(luci-app-store luci-lib-taskd luci-lib-xterm taskd luci-app-passwall luci-app-openclash luci-app-daed daed ruby yaml unzip sing-box chinadns-ng dns2socks ipt2socks tcping microsocks lyaml libyaml)
+names=(dnsdist luci-app-weechat snort3 knot-resolver openappid luci-app-store luci-lib-taskd luci-lib-xterm taskd luci-app-passwall luci-app-openclash luci-app-daed daed ruby yaml unzip sing-box chinadns-ng dns2socks ipt2socks tcping microsocks lyaml libyaml)
 for name in "${names[@]}"; do
   for path in package/feeds/*/"$name"; do
     if [[ -L "$path" ]]; then rm -- "$path"; fi
