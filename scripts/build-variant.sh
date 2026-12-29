@@ -25,11 +25,11 @@ for name in "${names[@]}"; do
     if [[ -L "$path" ]]; then rm -- "$path"; fi
   done
 done
-cp "$project/configs/$PROFILE.config" .config
+cp "$project/configs/$FIRMWARE_PROFILE.config" .config
 make defconfig
 grep -Fx CONFIG_KERNEL_DEBUG_INFO_BTF=y .config
 grep -Fx CONFIG_TARGET_mediatek_filogic_DEVICE_oray_x1-pro=y .config
 grep -Fx CONFIG_PACKAGE_kmod-mt_wifi=y .config
 make -j"$(nproc)"
 cp "$project/scripts/x1pro-partition-reference.dts" reference/x1pro-live.dts
-python3 "$project/scripts/package-firmware.py" "$VARIANT"
+PROFILE="$FIRMWARE_PROFILE" python3 "$project/scripts/package-firmware.py" "$VARIANT"
