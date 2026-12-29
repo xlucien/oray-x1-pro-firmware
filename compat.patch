@@ -1,0 +1,227 @@
+diff --git a/include/package-pack.mk b/include/package-pack.mk
+index 369c0dc3..06a017cc 100644
+--- a/include/package-pack.mk
++++ b/include/package-pack.mk
+@@ -606,6 +606,9 @@ else
+ 	  --info "depends:$$(foreach depends,$$(subst $$(comma),$$(space),$$(subst $$(space),,$$(subst $$(paren_right),,$$(subst $$(paren_left),,$$(Package/$(1)/DEPENDS))))),$$(depends))" \
+ 	  --files "$$(IDIR_$(1))" \
+ 	  --output "$$(PACK_$(1))"
++ifneq ($(PREBUILT_KENZO_APK),)
++	$(CP) "$(PREBUILT_KENZO_APK)" "$$(PACK_$(1))"
++endif
+ endif
+ 
+ 	@[ -f $$(PACK_$(1)) ]
+diff --git a/package/mtk/applications/mtwifi-cfg-ucode/files/lib/wifi/mtwifi.uc b/package/mtk/applications/mtwifi-cfg-ucode/files/lib/wifi/mtwifi.uc
+index 5a377a0a..34403ac4 100755
+--- a/package/mtk/applications/mtwifi-cfg-ucode/files/lib/wifi/mtwifi.uc
++++ b/package/mtk/applications/mtwifi-cfg-ucode/files/lib/wifi/mtwifi.uc
+@@ -21,6 +21,7 @@
+ 'use strict';
+ 
+ import * as uci from 'uci';
++import { readfile } from 'fs';
+ import * as l1parser from 'l1parser';
+ 
+ import * as driver from 'mtwifi.driver';
+@@ -61,6 +62,7 @@ function set_section_options(config, section, values) {
+ }
+ 
+ let need_commit = false;
++let is_x1_pro = trim(readfile("/tmp/sysinfo/board_name") ?? "") == "oray,x1-pro";
+ 
+ // iter by ordered devnames, preventing vif disorder in UCI cfgs
+ for (let devname in all_devnames) {
+@@ -100,6 +102,11 @@ for (let devname in all_devnames) {
+         "serialize": 1
+     });
+ 
++    // Apply only when creating the X1 Pro 5 GHz radio.
++    if (is_x1_pro && band == "5g") {
++        cursor.set("wireless", devname, "disabled", "0");
++    }
++
+     // create wifi-iface node
+     let iface_name = "default_" + devname;
+     cursor.set("wireless", iface_name, "wifi-iface");
+diff --git a/package/utils/e2fsprogs/Makefile b/package/utils/e2fsprogs/Makefile
+index 3ceb7b5c..d3fe2435 100644
+--- a/package/utils/e2fsprogs/Makefile
++++ b/package/utils/e2fsprogs/Makefile
+@@ -159,6 +159,9 @@ endef
+ 
+ TARGET_CFLAGS += $(FPIC)
+ 
++# e2fsprogs uses LD as a compiler driver for programs relinked during install.
++MAKE_INSTALL_FLAGS += LD="$(TARGET_CC)"
++
+ CONFIGURE_ARGS += \
+ 	--disable-testio-debug \
+ 	--enable-elf-shlibs	\
+diff --git a/package/utils/lua/patches/050-honor-cflags.patch b/package/utils/lua/patches/050-honor-cflags.patch
+index d221c4ee..d96b7043 100644
+--- a/package/utils/lua/patches/050-honor-cflags.patch
++++ b/package/utils/lua/patches/050-honor-cflags.patch
+@@ -5,7 +5,7 @@
+  
+  $(LUA_SO): $(CORE_O) $(LIB_O)
+ -	$(CC) -o $@.$(PKG_VERSION) -Wl,-Bsymbolic-functions -shared -Wl,-soname="$@.$(PKG_VERSION)" $?
+-+	$(CC) -o $@.$(PKG_VERSION) -Wl,-Bsymbolic-functions $(MYLDFLAGS) -shared -Wl,-soname="$@.$(PKG_VERSION)" $?
+++	$(CC) -o $@.$(PKG_VERSION) -Wl,-Bsymbolic-functions $(MYLDFLAGS) -shared -Wl,-soname="$@.$(PKG_VERSION)" $^
+  	ln -fs $@.$(PKG_VERSION) $@
+  
+  $(LUA_T): $(LUA_O) $(LUA_SO)
+diff --git a/package/utils/lua5.3/patches/020-shared_liblua.patch b/package/utils/lua5.3/patches/020-shared_liblua.patch
+index 66666133..dcd54de1 100644
+--- a/package/utils/lua5.3/patches/020-shared_liblua.patch
++++ b/package/utils/lua5.3/patches/020-shared_liblua.patch
+@@ -304,7 +304,7 @@
+ -$(LUA_T): $(LUA_O) $(LUA_A)
+ -	$(CC) -o $@ $(LDFLAGS) $(LUA_O) $(LUA_A) $(LIBS)
+ +$(LUA_SO): $(CORE_O) $(LIB_O)
+-+	$(CC) -o $@ $(MYLDFLAGS) -Wl,-Bsymbolic-functions -shared -Wl,-soname="$@" $?
+++	$(CC) -o $@ $(MYLDFLAGS) -Wl,-Bsymbolic-functions -shared -Wl,-soname="$@" $^
+ +	ln -fs $@ liblua$V.so.0.0
+ +	ln -fs $@ liblua$V.so.0
+ +	ln -fs $@ liblua$V.so
+diff --git a/target/linux/mediatek/base-files/lib/preinit/05_set_preinit_iface b/target/linux/mediatek/base-files/lib/preinit/05_set_preinit_iface
+index d497d60e..cd3b1f40 100644
+--- a/target/linux/mediatek/base-files/lib/preinit/05_set_preinit_iface
++++ b/target/linux/mediatek/base-files/lib/preinit/05_set_preinit_iface
+@@ -11,6 +11,8 @@ set_preinit_iface() {
+ 	glinet,gl-mt2500-airoha|\
+ 	glinet,gl-mt3000|\
+ 	openembed,som7981|\
++	oray,x1-pro|\
++	oray,pgy-x1pro|\
+ 	wavlink,wl-wn573hx3)
+ 		ip link set eth1 up
+ 		ifname=eth1
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+index 14bd2489..a1d6afb0 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+@@ -190,7 +190,9 @@ mediatek_setup_interfaces()
+ 	glinet,gl-x3000|\
+ 	glinet,gl-xe3000|\
+ 	openembed,som7981|\
+-	openwrt,one)
++	openwrt,one|\
++	oray,x1-pro|\
++	oray,pgy-x1pro)
+ 		ucidef_set_interfaces_lan_wan eth1 eth0
+ 		;;
+ 	dlink,aquila-pro-ai-e30-a1|\
+diff --git a/target/linux/mediatek/filogic/base-files/etc/hotplug.d/ieee80211/11_fix_wifi_mac b/target/linux/mediatek/filogic/base-files/etc/hotplug.d/ieee80211/11_fix_wifi_mac
+index a9bb6b44..bf279daa 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/hotplug.d/ieee80211/11_fix_wifi_mac
++++ b/target/linux/mediatek/filogic/base-files/etc/hotplug.d/ieee80211/11_fix_wifi_mac
+@@ -244,6 +244,13 @@ case "$board" in
+ 		[ "$PHYNBR" = "0" ] && echo "$hw_mac_addr" > /sys${DEVPATH}/macaddress
+ 		[ "$PHYNBR" = "1" ] && macaddr_setbit_la $hw_mac_addr > /sys${DEVPATH}/macaddress
+ 		;;
++	oray,x1-pro|\
++	oray,pgy-x1pro)
++		addr=$(mtd_get_mac_binary Factory 0x4)
++		addr=$(macaddr_unsetbit $(macaddr_setbit "$addr" 26) 27)
++		[ "$PHYNBR" = "1" ] && \
++			echo "$addr" > /sys${DEVPATH}/macaddress
++		;;
+ 	qihoo,360t7)
+ 		addr=$(mtd_get_mac_ascii factory lanMac)
+ 		[ "$PHYNBR" = "0" ] && macaddr_add $addr 2 > /sys${DEVPATH}/macaddress
+diff --git a/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh b/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
+index ca2efbe8..a869d19a 100644
+--- a/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
++++ b/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
+@@ -154,6 +154,7 @@ platform_do_upgrade() {
+ 	netis,nx32u|\
+ 	nokia,ea0326gmp|\
+ 	openwrt,one|\
++	oray,pgy-x1pro|\
+ 	netcore,n60|\
+ 	netcore,n60-pro|\
+ 	qihoo,360t7|\
+@@ -209,6 +210,12 @@ platform_do_upgrade() {
+ 		CI_ROOTPART="rootfs"
+ 		emmc_do_upgrade "$1"
+ 		;;
++	oray,x1-pro)
++		CI_UBIPART="ubi"
++		CI_KERNPART="kernel"
++		CI_ROOTPART="rootfs"
++		nand_do_upgrade "$1"
++		;;
+ 	airtel,aap4221zy)
+ 		# ZyXEL zloader requires a "zyfwinfo" UBI volume with valid
+ 		# metadata (magic + checksum) to select the boot partition.
+@@ -412,6 +419,7 @@ platform_check_image() {
+ 	netis,n6-v2|\
+ 	netis,nx32u|\
+ 	openwrt,one|\
++	oray,pgy-x1pro|\
+ 	netcore,n60|\
+ 	netcore,n60-pro|\
+ 	qihoo,360t7|\
+diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
+index ef5efddd..331b8db6 100644
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -3121,6 +3121,57 @@ define Device/openwrt_one
+ endef
+ TARGET_DEVICES += openwrt_one
+ 
++define Device/oray_pgy-x1pro
++  DEVICE_VENDOR := Oray
++  DEVICE_MODEL := PGY-X1Pro
++  DEVICE_ALT0_VENDOR := OrayBox
++  DEVICE_ALT0_MODEL := X1 Pro
++  DEVICE_ALT1_VENDOR := Beirui
++  DEVICE_ALT1_MODEL := PGY-X1Pro
++  DEVICE_ALT2_VENDOR := Dandelion
++  DEVICE_ALT2_MODEL := X1 Pro
++  DEVICE_ALT3_VENDOR := Pomegranate
++  DEVICE_ALT3_MODEL := X1 Pro
++  DEVICE_ALT4_VENDOR := AweSeed
++  DEVICE_ALT4_MODEL := X1 Pro
++  DEVICE_DTS := mt7981b-oray-pgy-x1pro
++  DEVICE_DTS_DIR := ../dts
++  UBINIZE_OPTS := -E 5
++  BLOCKSIZE := 128k
++  PAGESIZE := 2048
++  KERNEL_IN_UBI := 1
++  UBOOTENV_IN_UBI := 1
++  IMAGES := sysupgrade.itb
++  KERNEL_INITRAMFS_SUFFIX := -recovery.itb
++  KERNEL := kernel-bin | libdeflate-gzip
++  KERNEL_INITRAMFS := kernel-bin | lzma | \
++	fit lzma $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd | \
++	pad-to 64k
++  IMAGE/sysupgrade.itb := append-kernel | \
++	fit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb external-static-with-rootfs | \
++	append-metadata
++  DEVICE_PACKAGES := kmod-regulator-userspace-consumer kmod-usb3 toggle-switch
++endef
++TARGET_DEVICES += oray_pgy-x1pro
++
++define Device/oray_x1-pro
++  DEVICE_VENDOR := Oray
++  DEVICE_MODEL := X1 Pro
++  DEVICE_VARIANT := 112 MiB UBI (three volumes)
++  DEVICE_DTS := mt7981b-oray-x1-pro
++  DEVICE_DTS_DIR := ../dts
++  DEVICE_PACKAGES := kmod-regulator-userspace-consumer kmod-usb3 toggle-switch
++  UBINIZE_OPTS := -E 5
++  BLOCKSIZE := 128k
++  PAGESIZE := 2048
++  KERNEL_IN_UBI := 1
++  KERNEL_LOADADDR := 0x48000000
++  KERNEL := kernel-bin | lzma | fit lzma $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
++  IMAGES := sysupgrade.bin
++  IMAGE/sysupgrade.bin := sysupgrade-tar | append-metadata
++endef
++TARGET_DEVICES += oray_x1-pro
++
+ define Device/qihoo_360t7-common
+   DEVICE_VENDOR := Qihoo
+   DEVICE_DTS_DIR := ../dts
