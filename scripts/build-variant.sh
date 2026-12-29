@@ -26,7 +26,13 @@ for name in "${names[@]}"; do
   done
 done
 cp "$project/configs/$FIRMWARE_PROFILE.config" .config
+echo 'Requested target:'
+grep -E '^CONFIG_TARGET_(mediatek|MULTI_PROFILE|DEVICE_mediatek|PROFILE)' .config || true
 make defconfig
+echo 'Resolved target:'
+grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|mediatek|MULTI_PROFILE|DEVICE_mediatek|PROFILE)' .config || true
+echo 'Device symbol in generated target metadata:'
+grep -m5 -F '_DEVICE_oray_x1-pro' tmp/.config-target.in || true
 grep -Fx CONFIG_KERNEL_DEBUG_INFO_BTF=y .config
 grep -Fx CONFIG_TARGET_mediatek_filogic_DEVICE_oray_x1-pro=y .config
 grep -Fx CONFIG_PACKAGE_kmod-mt_wifi=y .config
