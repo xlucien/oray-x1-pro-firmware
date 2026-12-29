@@ -19,7 +19,8 @@ proxy_sets = {
     "MINI": set(),
     "NOPROXY": set(),
     "HONK": {"honk", "luci-app-honk"},
-    "PW&猫咪": {"luci-app-passwall", "luci-app-openclash", "luci-i18n-passwall-zh-cn", "sing-box", "openclash-meta-core"},
+    "PW": {"luci-app-passwall", "luci-i18n-passwall-zh-cn", "sing-box"},
+    "OPENCLASH": {"luci-app-openclash", "openclash-meta-core"},
     "DAED": {"daed", "luci-app-daede", "kmod-xdp-sockets-diag"},
 }
 assert variant in proxy_sets
@@ -72,7 +73,7 @@ with tempfile.TemporaryDirectory() as tmp:
                          "modemband", "nfs-kernel-server", "sqm-scripts", "ttyd", "p910nd",
                          "vsftpd", "etherwake", "zerotier"})
     required.update(proxy_sets[variant])
-    forbidden.update({"luci-app-passwall2", "xray", "clash", "luci-app-homeproxy", "luci-app-nikki"})
+    forbidden.update({"luci-app-passwall2", "luci-i18n-passwall-zh-cn", "xray", "clash", "luci-app-homeproxy", "luci-app-nikki"})
     forbidden.add("openclash-meta-core")
     forbidden.difference_update(proxy_sets[variant])
     assert not (required-packages or forbidden&packages), (required-packages, forbidden&packages)
@@ -80,7 +81,8 @@ with tempfile.TemporaryDirectory() as tmp:
         run("unsquashfs", "-cat", str(fs), "usr/share/luci/menu.d/luci-app-argon-config.json")
     proxy_services = {
         "HONK": ["honk"],
-        "PW&猫咪": ["passwall", "openclash"],
+        "PW": ["passwall"],
+        "OPENCLASH": ["openclash"],
         "DAED": ["daed"],
     }
     for service in proxy_services.get(variant, []):
