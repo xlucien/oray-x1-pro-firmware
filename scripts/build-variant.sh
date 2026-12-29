@@ -34,7 +34,7 @@ grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|mediatek|MULTI_PROFILE|DEVICE_mediatek|
 echo 'Device symbol in generated target metadata:'
 grep -m5 -F '_DEVICE_oray_x1-pro' tmp/.config-target.in || true
 grep -Fx CONFIG_KERNEL_DEBUG_INFO_BTF=y .config
-grep -Fx CONFIG_TARGET_mediatek_filogic_DEVICE_oray_x1-pro=y .config
+grep -Fx CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_oray_x1-pro=y .config
 grep -Fx CONFIG_PACKAGE_kmod-mt_wifi=y .config
 make -j"$(nproc)"
 cp "$project/scripts/x1pro-partition-reference.dts" reference/x1pro-live.dts
