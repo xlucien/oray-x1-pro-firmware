@@ -122,5 +122,5 @@ jobs:
           for zip in "${zips[@]}"; do normalized="${zip// /.}"; if [[ "$zip" != "$normalized" ]]; then mv -- "$zip" "$normalized"; fi; done
           zips=(*.zip)
           sha256sum -- "${zips[@]}" > SHA256SUMS
-          printf '机型：Oray X1 Pro\n\n源码：chasey-dev/immortalwrt-mt798x-rebase@%s\n\n内核：Linux %s，已验证 BTF 和闭源 Wi-Fi 6 软件包。\n\n每个 ZIP 含升级 BIN 和软件包清单。\n' "$SOURCE" "$kernel" > notes.md
+          printf '机型：Oray X1 Pro\n\n本固件采用闭源 Wi-Fi 6 驱动。\n\n源码：chasey-dev/immortalwrt-mt798x-rebase@%s\n\n内核：Linux %s，已验证 BTF。\n\n每个 ZIP 含升级 BIN 和软件包清单。\n' "$SOURCE" "$kernel" > notes.md
           bash "$GITHUB_WORKSPACE/scripts/publish-release.sh" "Oray X1 Pro — $STAMP · Linux $kernel" "${zips[@]}" SHA256SUMS
