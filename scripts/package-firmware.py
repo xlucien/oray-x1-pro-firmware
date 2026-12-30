@@ -73,6 +73,8 @@ with tempfile.TemporaryDirectory() as tmp:
                          "modemband", "nfs-kernel-server", "sqm-scripts", "ttyd", "p910nd",
                          "vsftpd", "etherwake", "zerotier"})
     required.update(proxy_sets[variant])
+    if variant in {"MINI", "NOPROXY"}:
+        required.update({"kmod-nft-queue", "kmod-sched-bpf", "kmod-veth"})
     forbidden.update({"luci-app-passwall2", "luci-i18n-passwall-zh-cn", "xray", "clash", "luci-app-homeproxy", "luci-app-nikki"})
     forbidden.add("openclash-meta-core")
     forbidden.difference_update(proxy_sets[variant])
