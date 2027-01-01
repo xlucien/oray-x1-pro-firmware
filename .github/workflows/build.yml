@@ -43,7 +43,7 @@ jobs:
           tag="oray-x1-pro-$sha"
           tags=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName')
           needed=true
-          if grep -Fxq "$tag" <<<"$tags"; then needed=false; fi
+          if grep -Fxq "$tag" <<<"$tags"; then tag="$tag-20270101"; fi
           printf 'sha=%s\ntag=%s\nneeded=%s\nstamp=%s\n' "$sha" "$tag" "$needed" "$(TZ=Asia/Shanghai date +%Y%m%d)" >> "$GITHUB_OUTPUT"
   first:
     needs: check
